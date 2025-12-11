@@ -25,7 +25,7 @@ SECRET_KEY = 'django-insecure-h$k0&q)ln0eqvwx!6*oe5zv=4sp!5y_fxztgj$ef#%t)hwph4!
 # SECURITY WARNING: don't run with debug turned on in production!
 DEBUG = True
 
-ALLOWED_HOSTS = []
+ALLOWED_HOSTS = ['*']  # Or add your Lambda URL after deployment
 
 
 # Application definition

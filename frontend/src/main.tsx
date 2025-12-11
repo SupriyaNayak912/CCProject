@@ -1,7 +1,7 @@
 import React from 'react'
 import ReactDOM from 'react-dom/client'
 import { BrowserRouter, Routes, Route, Navigate, Link, useNavigate } from 'react-router-dom'
-import { BarChart, Bar, XAxis, YAxis, Tooltip, CartesianGrid, LineChart, Line, Legend, ResponsiveContainer } from 'recharts'
+import { BarChart, Bar, XAxis, YAxis, Tooltip, CartesianGrid, LineChart, Line, ResponsiveContainer } from 'recharts'
 import './style.css'
   
 
@@ -9,7 +9,7 @@ function getToken(): string | null {
   return localStorage.getItem('token')
 }
 
-const API_URL = 'http://localhost:8000/api'
+const API_URL = 'http://127.0.0.1:8000/api'
 
 async function api(path: string, options: RequestInit = {}) {
   const token = getToken()
@@ -33,7 +33,7 @@ function Login() {
     setError('')
     try {
       const uname = username.trim().toLowerCase()
-      const data = await fetch('http://localhost:8000/api/auth/token/', {
+  const data = await fetch(`${API_URL}/auth/token/`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ username: uname, password }),
@@ -81,14 +81,30 @@ function Register() {
     if (password !== confirm) { setError('Passwords do not match'); return }
     try {
       const em = email.trim().toLowerCase()
-      const res = await fetch('http://localhost:8000/api/auth/register/', {
+  const res = await fetch(`${API_URL}/auth/register/`, {
         method: 'POST', headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ username: em, email: em, first_name: fullName, role, password })
       })
-      if (!res.ok) throw new Error(await res.text())
+      if (!res.ok) {
+        // Try to parse JSON error details, otherwise fall back to text
+        let msg = 'Registration failed'
+        try {
+          const data = await res.json()
+          // If DRF returns a dict of field errors, format it
+          if (typeof data === 'object' && data !== null) {
+            msg = Object.entries(data).map(([k, v]) => `${k}: ${Array.isArray(v) ? v.join(', ') : v}`).join('; ')
+          } else if (typeof data === 'string') {
+            msg = data
+          }
+        } catch (e) {
+          try { msg = await res.text() } catch (_) {}
+        }
+        setError(msg || 'Registration failed')
+        return
+      }
       nav('/login')
     } catch (err) {
-      setError('Registration failed')
+      setError((err as Error)?.message || 'Registration failed')
     }
   }
 
